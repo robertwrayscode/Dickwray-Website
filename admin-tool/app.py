@@ -46,7 +46,7 @@ app = Flask(
     static_folder='static',
     template_folder='templates',
 )
-app.config['MAX_CONTENT_LENGTH'] = 64 * 1024 * 1024  # 64 MB upload limit
+app.config['MAX_CONTENT_LENGTH'] = 95 * 1024 * 1024  # 95 MB upload limit (GitHub rejects files over 100 MB)
 
 
 @app.context_processor
@@ -323,6 +323,52 @@ def api_list_images(collection):
     if collection not in COLLECTIONS:
         return jsonify({'error': 'Unknown collection'}), 404
     return jsonify(collection_images(collection))
+
+
+# ---------------------------------------------------------------------------
+# API — Audio / video uploads (for interviews)
+# ---------------------------------------------------------------------------
+
+MEDIA_TYPES = {
+    'audio': {'mp3', 'm4a', 'aac', 'wav', 'ogg'},
+    'video': {'mp4', 'm4v', 'webm', 'mov'},
+}
+MEDIA_WARN_BYTES = 50 * 1024 * 1024
+
+
+@app.errorhandler(413)
+def too_large(_e):
+    return jsonify({'error': 'File is too large (limit 95 MB). Shrink it first, or for video use a YouTube/Vimeo link.'}), 413
+
+
+@app.route('/api/media/<kind>/upload', methods=['POST'])
+def api_upload_media(kind):
+    if kind not in MEDIA_TYPES:
+        return jsonify({'error': 'Unknown media type'}), 404
+    f = request.files.get('file')
+    if not f or not f.filename:
+        return jsonify({'error': 'No file provided'}), 400
+    fname = secure_filename(f.filename)
+    if '.' not in fname or fname.rsplit('.', 1)[1].lower() not in MEDIA_TYPES[kind]:
+        allowed = ', '.join(sorted(MEDIA_TYPES[kind]))
+        return jsonify({'error': f'Not a supported {kind} file. Allowed: {allowed}'}), 400
+    folder = os.path.join(SITE_DIR, 'assets', kind)
+    os.makedirs(folder, exist_ok=True)
+    base, ext = os.path.splitext(fname)
+    dest = os.path.join(folder, fname)
+    counter = 1
+    while os.path.exists(dest):
+        fname = f"{base}_{counter}{ext}"
+        dest = os.path.join(folder, fname)
+        counter += 1
+    f.save(dest)
+    size = os.path.getsize(dest)
+    result = {'path': f'assets/{kind}/{fname}', 'size': _human_size(size)}
+    if size > MEDIA_WARN_BYTES:
+        result['warning'] = (f'Uploaded, but it is {_human_size(size)}. Files over 50 MB are slow for visitors '
+                             'and close to GitHub\'s 100 MB limit — consider shrinking it'
+                             + (' or using a YouTube/Vimeo link.' if kind == 'video' else '.'))
+    return jsonify(result)
 
 
 @app.route('/api/images/<collection>/upload', methods=['POST'])

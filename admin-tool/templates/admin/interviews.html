@@ -71,13 +71,21 @@
             </div>
             <div class="form-group">
                 <label>Video</label>
-                <input type="text" id="fVideo" class="form-control" placeholder="YouTube/Vimeo link, or assets/video/my-clip.mp4">
-                <small>Best: paste a YouTube or Vimeo link. Short clips (under ~50 MB) can go in the site's assets/video folder instead.</small>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="fVideo" class="form-control" placeholder="Paste a YouTube/Vimeo link, or upload a short clip" style="flex:1;">
+                    <button type="button" class="btn btn-outline" onclick="pickMedia('video')"><i class="fas fa-upload"></i> Upload</button>
+                </div>
+                <small>Best: paste a YouTube or Vimeo link. Upload only short MP4 clips (under ~50 MB).</small>
             </div>
             <div class="form-group">
                 <label>Audio file (MP3)</label>
-                <input type="text" id="fAudio" class="form-control" placeholder="assets/audio/my-interview.mp3">
-                <small>Put the MP3 in the site's assets/audio folder, then enter its path here.</small>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="fAudio" class="form-control" placeholder="Click Upload to choose an MP3" style="flex:1;">
+                    <button type="button" class="btn btn-outline" onclick="pickMedia('audio')"><i class="fas fa-upload"></i> Upload</button>
+                </div>
+                <small>Click Upload and pick the MP3 — it's copied into the site and this box fills in by itself.</small>
+                <input type="file" id="mediaPicker" style="display:none;" onchange="uploadMedia(this)">
+                <div id="mediaStatus" style="margin-top:6px; font-size:0.85rem;"></div>
             </div>
             <div class="form-group">
                 <label>Date</label>
@@ -111,7 +119,45 @@ function openModal(data) {
     document.getElementById('fVideo').value = data ? (data.video || '') : '';
     document.getElementById('fDate').value = data ? data.date : '';
     document.getElementById('fDescription').value = data ? data.description : '';
+    document.getElementById('mediaStatus').textContent = '';
     document.getElementById('modalOverlay').classList.add('show');
+}
+
+let mediaKind = null;
+function pickMedia(kind) {
+    mediaKind = kind;
+    const picker = document.getElementById('mediaPicker');
+    picker.accept = kind === 'audio' ? '.mp3,.m4a,.aac,.wav,.ogg,audio/*' : '.mp4,.m4v,.webm,.mov,video/*';
+    picker.value = '';
+    picker.click();
+}
+
+async function uploadMedia(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const status = document.getElementById('mediaStatus');
+    const mb = (file.size / 1048576).toFixed(1);
+    if (file.size > 95 * 1048576) {
+        status.textContent = `That file is ${mb} MB — too large (limit 95 MB).`;
+        return;
+    }
+    status.textContent = `Uploading ${file.name} (${mb} MB)…`;
+    const form = new FormData();
+    form.append('file', file);
+    try {
+        const res = await fetch(`/api/media/${mediaKind}/upload`, { method: 'POST', body: form });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            status.textContent = data.error || 'Upload failed';
+            showToast('Upload failed', 'error');
+            return;
+        }
+        document.getElementById(mediaKind === 'audio' ? 'fAudio' : 'fVideo').value = data.path;
+        status.textContent = data.warning || `Uploaded ${data.size}. Click Save, then Deploy.`;
+        showToast('File uploaded');
+    } catch (e) {
+        status.textContent = 'Upload error: ' + e.message;
+    }
 }
 
 function closeModal() {
