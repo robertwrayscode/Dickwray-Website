@@ -93,6 +93,25 @@
             line-height: 1.7;
             opacity: 0.9;
         }
+        .content-card .audio-player {
+            margin-top: 20px;
+        }
+        .content-card .audio-player audio {
+            width: 100%;
+            display: block;
+        }
+        .content-card .audio-links {
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+        .content-card .audio-links a {
+            color: #ff3d00;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        .content-card .audio-links a:hover {
+            text-decoration: underline;
+        }
         .empty-state {
             text-align: center;
             padding: 60px 20px;
@@ -195,9 +214,18 @@
                 <div class="content-card reveal fade-bottom">
                     <h3>Interview at the Heritage Society</h3>
                     <div class="meta">
-<span>By Robert</span> &bull; <span>4/20/2026</span>                    </div>
+<span>By Robert</span> &bull; <span>December 2, 2026</span>                    </div>
                     <div class="description">
-                        <p>I (Robert Wray) was interviewed by the Heritage Society of Houston about growing up with my dad. This show won&#39;t be aired until later this year or early next yers 2027</p>
+                        <p>Robert Wray, Dick Wray&#39;s son, sat down with the Heritage Society of Houston to talk about growing up with his father. The interview aired on December 2, 2026. Listen to the full recording below.</p>
+                    </div>
+                    <div class="audio-player">
+                        <audio controls preload="none" aria-label="Listen to Interview at the Heritage Society">
+                            <source src="assets/audio/heritage-society-interview-2026.mp3" type="audio/mpeg">
+                            Your browser does not support the audio player.
+                        </audio>
+                        <div class="audio-links">
+                            <a href="assets/audio/heritage-society-interview-2026.mp3" download><i class="fas fa-download"></i> Download MP3</a>
+                        </div>
                     </div>
                 </div>
         </section>

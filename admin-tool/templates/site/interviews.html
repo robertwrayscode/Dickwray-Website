@@ -75,6 +75,25 @@
             line-height: 1.7;
             opacity: 0.9;
         }
+        .content-card .audio-player {
+            margin-top: 20px;
+        }
+        .content-card .audio-player audio {
+            width: 100%;
+            display: block;
+        }
+        .content-card .audio-links {
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+        .content-card .audio-links a {
+            color: #ff3d00;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        .content-card .audio-links a:hover {
+            text-decoration: underline;
+        }
         .empty-state {
             text-align: center;
             padding: 60px 20px;
@@ -124,6 +143,22 @@
                     {% if item.description %}
                     <div class="description">
                         <p>{{ item.description }}</p>
+                    </div>
+                    {% endif %}
+                    {% if item.audio %}
+                    <div class="audio-player">
+                        <audio controls preload="none" aria-label="Listen to {{ item.title }}">
+                            <source src="{{ item.audio }}" type="audio/mpeg">
+                            Your browser does not support the audio player.
+                        </audio>
+                        <div class="audio-links">
+                            <a href="{{ item.audio }}" download><i class="fas fa-download"></i> Download MP3</a>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if item.url %}
+                    <div class="audio-links">
+                        <a href="{{ item.url }}" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i> Read more</a>
                     </div>
                     {% endif %}
                 </div>
