@@ -513,6 +513,7 @@ def api_add_interview():
         'title': data.get('title', ''),
         'author': data.get('author', ''),
         'url': data.get('url', ''),
+        'audio': data.get('audio', ''),
         'date': data.get('date', ''),
         'description': data.get('description', ''),
     }

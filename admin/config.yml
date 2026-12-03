@@ -87,6 +87,7 @@ collections:
               - { label: "Title", name: "title", widget: "string" }
               - { label: "Author/Interviewer", name: "author", widget: "string" }
               - { label: "URL", name: "url", widget: "string", required: false }
+              - { label: "Audio (MP3)", name: "audio", widget: "file", required: false, media_folder: "/assets/audio", public_folder: "assets/audio" }
               - { label: "Date", name: "date", widget: "string" }
               - { label: "Description", name: "description", widget: "text", required: false }
               - { label: "Cover Image", name: "cover_image", widget: "image", required: false }
