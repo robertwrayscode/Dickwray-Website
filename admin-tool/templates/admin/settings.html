@@ -43,6 +43,14 @@
                     <label for="sYt">YouTube</label>
                     <input type="url" id="sYt" class="form-control" placeholder="https://www.youtube.com/..." value="{{ settings.get('youtube_url', '') }}">
                 </div>
+                <div class="form-group">
+                    <label for="sX">X (Twitter)</label>
+                    <input type="url" id="sX" class="form-control" placeholder="https://x.com/..." value="{{ settings.get('x_url', '') }}">
+                </div>
+                <div class="form-group">
+                    <label for="sTt">TikTok</label>
+                    <input type="url" id="sTt" class="form-control" placeholder="https://www.tiktok.com/@..." value="{{ settings.get('tiktok_url', '') }}">
+                </div>
 
                 <div class="form-actions">
                     <button type="submit" class="btn btn-accent btn-lg">
@@ -67,6 +75,8 @@ async function saveSettings(e) {
         instagram_url: document.getElementById('sInsta').value.trim(),
         facebook_url: document.getElementById('sFb').value.trim(),
         youtube_url: document.getElementById('sYt').value.trim(),
+        x_url: document.getElementById('sX').value.trim(),
+        tiktok_url: document.getElementById('sTt').value.trim(),
     };
     try {
         const res = await fetch('/api/settings', {

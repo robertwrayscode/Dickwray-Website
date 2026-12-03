@@ -126,6 +126,8 @@ collections:
           - { label: "Instagram link", name: "instagram_url", widget: "string", required: false }
           - { label: "Facebook link", name: "facebook_url", widget: "string", required: false }
           - { label: "YouTube link", name: "youtube_url", widget: "string", required: false }
+          - { label: "X (Twitter) link", name: "x_url", widget: "string", required: false }
+          - { label: "TikTok link", name: "tiktok_url", widget: "string", required: false }
 
   # ---- Painting galleries -------------------------------------------------
   # Each gallery is a list of images in display order. Add an image with the
