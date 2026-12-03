@@ -11,6 +11,8 @@ on:
     paths:
       - "_data/**"
       - "assets/images/**"
+      - "assets/audio/**"
+      - "assets/video/**"
       - "admin-tool/build.py"
       - "admin-tool/templates/**"
       - ".github/workflows/build.yml"

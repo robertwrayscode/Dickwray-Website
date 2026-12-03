@@ -21,6 +21,7 @@
                     {% if item.author %}<span><i class="fas fa-user"></i> {{ item.author }}</span>{% endif %}
                     {% if item.date %}<span><i class="fas fa-calendar"></i> {{ item.date }}</span>{% endif %}
                     {% if item.audio %}<span><i class="fas fa-headphones"></i> Audio</span>{% endif %}
+                    {% if item.video %}<span><i class="fas fa-video"></i> Video</span>{% endif %}
                     {% if item.url %}<a href="{{ item.url }}" target="_blank" class="meta-link"><i class="fas fa-external-link-alt"></i> Link</a>{% endif %}
                 </div>
                 {% if item.description %}
@@ -69,6 +70,11 @@
                 <input type="url" id="fUrl" class="form-control" placeholder="https://...">
             </div>
             <div class="form-group">
+                <label>Video</label>
+                <input type="text" id="fVideo" class="form-control" placeholder="YouTube/Vimeo link, or assets/video/my-clip.mp4">
+                <small>Best: paste a YouTube or Vimeo link. Short clips (under ~50 MB) can go in the site's assets/video folder instead.</small>
+            </div>
+            <div class="form-group">
                 <label>Audio file (MP3)</label>
                 <input type="text" id="fAudio" class="form-control" placeholder="assets/audio/my-interview.mp3">
                 <small>Put the MP3 in the site's assets/audio folder, then enter its path here.</small>
@@ -102,6 +108,7 @@ function openModal(data) {
     document.getElementById('fAuthor').value = data ? data.author : '';
     document.getElementById('fUrl').value = data ? data.url : '';
     document.getElementById('fAudio').value = data ? (data.audio || '') : '';
+    document.getElementById('fVideo').value = data ? (data.video || '') : '';
     document.getElementById('fDate').value = data ? data.date : '';
     document.getElementById('fDescription').value = data ? data.description : '';
     document.getElementById('modalOverlay').classList.add('show');
@@ -123,6 +130,7 @@ async function saveItem(e) {
         author: document.getElementById('fAuthor').value,
         url: document.getElementById('fUrl').value,
         audio: document.getElementById('fAudio').value,
+        video: document.getElementById('fVideo').value,
         date: document.getElementById('fDate').value,
         description: document.getElementById('fDescription').value,
     };

@@ -139,6 +139,34 @@ def load_gallery(slug: str) -> list[dict] | None:
     return images
 
 
+
+def video_embed(value: str) -> dict | None:
+    """Turn a video field into something the templates can show.
+
+    Accepts a YouTube link (watch, youtu.be, shorts, embed), a Vimeo link,
+    or a path/URL to an .mp4/.webm/.mov file. Returns
+    {"kind": "iframe", "src": ...} or {"kind": "file", "src": ..., "type": ...},
+    or None if the value is empty or not recognised.
+    """
+    import re as _re
+    v = (value or "").strip()
+    if not v:
+        return None
+    m = _re.search(r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})", v)
+    if m:
+        return {"kind": "iframe", "src": f"https://www.youtube-nocookie.com/embed/{m.group(1)}"}
+    m = _re.search(r"vimeo\.com/(?:video/)?(\d+)(?:/([0-9a-f]+))?", v)
+    if m:
+        src = f"https://player.vimeo.com/video/{m.group(1)}"
+        if m.group(2):
+            src += f"?h={m.group(2)}"
+        return {"kind": "iframe", "src": src}
+    ext = v.lower().split("?")[0].rsplit(".", 1)[-1]
+    types = {"mp4": "video/mp4", "m4v": "video/mp4", "webm": "video/webm", "mov": "video/mp4"}
+    if ext in types:
+        return {"kind": "file", "src": v, "type": types[ext]}
+    return None
+
 def load_json(filepath: Path) -> any:
     """Load and return JSON data from *filepath*, or None if missing."""
     if not filepath.is_file():
@@ -233,6 +261,7 @@ def _build_site_impl() -> bool:
         trim_blocks=True,
         lstrip_blocks=True,
     )
+    env.filters["video_embed"] = video_embed
 
     # ------------------------------------------------------------------
     # 2. Load data

@@ -514,6 +514,7 @@ def api_add_interview():
         'author': data.get('author', ''),
         'url': data.get('url', ''),
         'audio': data.get('audio', ''),
+        'video': data.get('video', ''),
         'date': data.get('date', ''),
         'description': data.get('description', ''),
     }
@@ -738,7 +739,7 @@ def deploy_site():
             'index.html', 'cv.html', 'essays.html', 'interviews.html', 'publications.html',
             'watercolors.html', 'black-and-whites.html', 'early-works.html', 'large-works.html',
             'sitemap.xml', 'robots.txt', 'favicon.ico',
-            'css/', 'js/main.js', 'assets/images/', 'assets/audio/', '_data/', 'admin-tool/',
+            'css/', 'js/main.js', 'assets/images/', 'assets/audio/', 'assets/video/', '_data/', 'admin-tool/',
             'admin/index.html', 'admin/config.yml', 'admin/auth-complete.html',
             '.github/', 'push-to-github.command',
         ]

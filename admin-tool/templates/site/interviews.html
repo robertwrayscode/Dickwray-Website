@@ -94,6 +94,25 @@
         .content-card .audio-links a:hover {
             text-decoration: underline;
         }
+        .content-card .video-player {
+            margin-top: 20px;
+        }
+        .content-card .video-frame {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .content-card .video-frame iframe,
+        .content-card .video-frame video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
         .empty-state {
             text-align: center;
             padding: 60px 20px;
@@ -143,6 +162,23 @@
                     {% if item.description %}
                     <div class="description">
                         <p>{{ item.description }}</p>
+                    </div>
+                    {% endif %}
+                    {% set vid = item.video | video_embed %}
+                    {% if vid %}
+                    <div class="video-player">
+                        <div class="video-frame">
+                            {% if vid.kind == 'iframe' %}
+                            <iframe src="{{ vid.src }}" title="{{ item.title }}" loading="lazy"
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                                    referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                            {% else %}
+                            <video controls preload="metadata" playsinline aria-label="Watch {{ item.title }}">
+                                <source src="{{ vid.src }}" type="{{ vid.type }}">
+                                Your browser does not support the video player.
+                            </video>
+                            {% endif %}
+                        </div>
                     </div>
                     {% endif %}
                     {% if item.audio %}
