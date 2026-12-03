@@ -86,6 +86,25 @@
     <!-- Toast Container -->
     <div class="toast-container" id="toasts"></div>
 
+    <div class="modal-overlay" id="deployConflictOverlay" onclick="closeDeployConflict()">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3><i class="fas fa-code-branch"></i> Changed in two places</h3>
+                <button class="modal-close" onclick="closeDeployConflict()"><i class="fas fa-times"></i></button>
+            </div>
+            <p>Nothing was published. These sections were edited both here <em>and</em> somewhere else
+               (the web editor, another person, or Claude) since the last Deploy:</p>
+            <ul id="deployConflictFiles" style="margin: 10px 0 15px 20px;"></ul>
+            <p style="font-size:0.9rem; opacity:0.8;">Changes that don't overlap are kept from both sides either way.
+               This choice only decides the spots that were edited in both places.</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="closeDeployConflict()">Cancel</button>
+                <button type="button" class="btn btn-outline" onclick="resolveDeploy('theirs')">Use the other version</button>
+                <button type="button" class="btn btn-accent" onclick="resolveDeploy('ours')">Keep mine</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // ---- Toast notifications ----
         function showToast(message, type = 'success', duration = 4000) {
@@ -126,15 +145,21 @@
         }
 
         // ---- Deploy ----
-        async function deploySite() {
+        async function deploySite(resolve) {
             const btn = document.getElementById('btn-deploy');
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Deploying...';
             try {
-                const res = await fetch('/deploy', { method: 'POST' });
+                const res = await fetch('/deploy', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(resolve ? { resolve } : {}),
+                });
                 const data = await res.json();
                 if (data.success) {
-                    showToast('Deployed successfully!');
+                    showToast(data.message || 'Deployed successfully!');
+                } else if (data.conflict) {
+                    showDeployConflict(data);
                 } else {
                     showToast('Deploy issue: ' + data.message, 'error', 6000);
                 }
@@ -144,6 +169,36 @@
                 btn.disabled = false;
                 btn.innerHTML = '<i class="fas fa-cloud-upload-alt"></i> Deploy';
             }
+        }
+
+        const FRIENDLY_NAMES = {
+            '_data/interviews.json': 'Interviews', '_data/essays.json': 'Essays', '_data/bio.json': 'Biography',
+            '_data/cv.json': 'CV', '_data/publications.json': 'Press & Exhibitions', '_data/settings.json': 'Settings',
+            '_data/image_metadata.json': 'Image titles & captions',
+        };
+        function friendlyName(f) {
+            if (FRIENDLY_NAMES[f]) return FRIENDLY_NAMES[f];
+            const m = f.match(/^_data\/galleries\/(.+)\.json$/);
+            if (m) return 'Gallery: ' + m[1].replace(/-/g, ' ');
+            return f;
+        }
+
+        function showDeployConflict(data) {
+            const list = document.getElementById('deployConflictFiles');
+            list.innerHTML = '';
+            (data.files || []).forEach(f => {
+                const li = document.createElement('li');
+                li.textContent = friendlyName(f) + (FRIENDLY_NAMES[f] || f.startsWith('_data/galleries/') ? '  (' + f + ')' : '');
+                list.appendChild(li);
+            });
+            document.getElementById('deployConflictOverlay').classList.add('show');
+        }
+        function closeDeployConflict() {
+            document.getElementById('deployConflictOverlay').classList.remove('show');
+        }
+        function resolveDeploy(which) {
+            closeDeployConflict();
+            deploySite(which);
         }
     </script>
 

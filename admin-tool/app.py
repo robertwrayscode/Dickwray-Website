@@ -748,9 +748,25 @@ def inject_editor():
     return {'editor_email': email, 'editor_name': (email.split('@')[0] if email else 'Robert')}
 
 
+# Pages that build.py regenerates — a merge conflict in these never matters,
+# because they are rebuilt from the merged data right afterwards.
+GENERATED_FILES = {
+    'index.html', 'cv.html', 'essays.html', 'interviews.html', 'publications.html',
+    'watercolors.html', 'black-and-whites.html', 'early-works.html', 'large-works.html',
+    'sitemap.xml',
+}
+
+
 @app.route('/deploy', methods=['POST'])
 def deploy_site():
-    """Rebuild the pages, pick up any edits made on the web editor, and push."""
+    """Rebuild the pages, pick up edits made elsewhere (web editor, other people), and push.
+
+    If the same thing was changed both here and on GitHub, nothing is published:
+    the dashboard lists the files and asks which version to keep
+    (request JSON {"resolve": "ours"} = this computer, {"resolve": "theirs"} = GitHub).
+    """
+    body = request.get_json(silent=True) or {}
+    resolve = body.get('resolve') if body.get('resolve') in ('ours', 'theirs') else None
     def git(*args, timeout=120):
         return subprocess.run(['git', *args], cwd=SITE_DIR,
                               capture_output=True, text=True, timeout=timeout)
@@ -787,7 +803,7 @@ def deploy_site():
             'sitemap.xml', 'robots.txt', 'favicon.ico',
             'css/', 'js/main.js', 'assets/images/', 'assets/audio/', 'assets/video/', '_data/', 'admin-tool/',
             'admin/index.html', 'admin/config.yml', 'admin/auth-complete.html',
-            '.github/', 'push-to-github.command',
+            '.github/',
         ]
         for f in stage_files:
             git('add', f)
@@ -803,11 +819,62 @@ def deploy_site():
         if r.returncode != 0:
             return jsonify({'success': False, 'message': 'Could not reach GitHub — ' + r.stderr.strip(),
                             'output': '\n'.join(log)}), 500
-        r = git('merge', '-X', 'ours', '--no-edit', 'FETCH_HEAD')
-        if r.returncode != 0:
-            git('merge', '--abort')
-            return jsonify({'success': False, 'message': 'Merge with GitHub failed — ' + (r.stderr or r.stdout).strip(),
+        merge_args = ['merge', '--no-edit', '--no-commit']
+        if resolve:
+            merge_args += ['-X', resolve]
+        r = git(*merge_args, 'FETCH_HEAD')
+        merged_output = r.stdout + r.stderr
+        conflicted = [f for f in git('diff', '--name-only', '--diff-filter=U').stdout.split('\n') if f]
+        real_conflicts = [f for f in conflicted if f not in GENERATED_FILES]
+        merging = git('rev-parse', '-q', '--verify', 'MERGE_HEAD').returncode == 0
+
+        if r.returncode != 0 and not conflicted:
+            # Merge failed for some other reason (e.g. a stale .git lock file)
+            if merging:
+                git('merge', '--abort')
+            return jsonify({'success': False, 'message': 'Merge with GitHub failed — ' + merged_output.strip(),
                             'output': '\n'.join(log)}), 500
+
+        if real_conflicts:
+            git('merge', '--abort')
+            return jsonify({
+                'success': False, 'conflict': True, 'files': real_conflicts,
+                'message': ('Not published: these were changed both on this computer and on GitHub '
+                            '(by the web editor, another person, or Claude). Choose which version to keep.'),
+                'output': '\n'.join(log),
+            }), 409
+
+        # Only generated pages conflicted (or none): take ours for now, they are rebuilt below
+        for f in conflicted:
+            git('checkout', '--ours', '--', f)
+            git('add', f)
+
+        # Make sure the merged data files are still valid JSON before publishing
+        bad = []
+        for root, _dirs, files in os.walk(DATA_DIR):
+            for name in files:
+                if name.endswith('.json'):
+                    fp = os.path.join(root, name)
+                    try:
+                        with open(fp, encoding='utf-8') as fh:
+                            json.load(fh)
+                    except Exception:
+                        bad.append(os.path.relpath(fp, SITE_DIR))
+        if bad:
+            if merging:
+                git('merge', '--abort')
+            return jsonify({
+                'success': False, 'conflict': True, 'files': bad,
+                'message': 'Not published: combining the two versions produced a broken data file. Choose which version to keep.',
+                'output': '\n'.join(log),
+            }), 409
+
+        if merging:
+            git('commit', '--no-edit')
+            if resolve:
+                log.append('Kept ' + ('this computer\'s' if resolve == 'ours' else 'GitHub\'s') +
+                           ' version where both had changed.')
+        r = subprocess.CompletedProcess(args=[], returncode=0, stdout=merged_output)
         if 'Already up to date' not in r.stdout:
             log.append('Merged changes from GitHub.')
             # Data may have changed on GitHub: rebuild so the pages match
